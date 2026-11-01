@@ -9,10 +9,10 @@ export const profileConfig: ProfileConfig = {
 	avatar: "assets/images/avatar.avif",
 
 	// 名字
-	name: "权芯365",
+	name: "iT男孩",
 
 	// 个人签名
-	bio: "一个90后保定小伙，爱好瞎折腾。",
+	bio: "一个90后独立开发者",
 
 	// 链接配置
 	// 已经预装的图标集：fa7-brands，fa7-regular，fa7-solid，material-symbols，simple-icons
