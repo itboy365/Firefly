@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+@import './layout-styles.css';
+@import './navbar.css';
+@import './banner-title.css';
+@import './waves.css';
+@import './transition.css';
+@import './custom-scrollbar.css';
+/* gallery.css / media-grid.css / dynamic.css 随对应页面删除后一并移除 */
+@import './tags.css';
+@import './display-settings.css';
+@import './categories.css';
+@import './layout-base.css';
+
+@plugin '@tailwindcss/typography';
+
+/* 暗色模式选择器配置 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Tailwind v4 配置 - 从 tailwind.config.cjs 迁移 */
