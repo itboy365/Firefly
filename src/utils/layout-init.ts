@@ -104,9 +104,13 @@ export function initLayout(): void {
 		const FALLBACK_URL = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=3840&h=2160&rs=1&c=4";
 		const MOBILE_FALLBACK_URL = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=1080&h=1920&rs=1&c=4";
 
+		// 绝对兜底必应图（当所有API失败或返回空时使用）
+		const ABSOLUTE_FALLBACK_DESKTOP = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=3840&h=2160&rs=1&c=4";
+		const ABSOLUTE_FALLBACK_MOBILE = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=1080&h=1920&rs=1&c=4";
+
 		function setBannerBg(url: string) {
 			const container = document.getElementById("banner-images-container");
-			if (!container || !url) return;
+			if (!container) return;
 			container.innerHTML = "";
 			container.style.backgroundImage = "url('" + url + "')";
 			container.style.backgroundSize = "cover";
@@ -115,38 +119,57 @@ export function initLayout(): void {
 
 		function applyWallpaper() {
 			const isDesktop = window.innerWidth >= 1024;
-			const desktopFallback = FALLBACK_URL;
-			const mobileFallback = MOBILE_FALLBACK_URL;
+			const desktopFallback = isDesktop ? ABSOLUTE_FALLBACK_DESKTOP : ABSOLUTE_FALLBACK_MOBILE;
 			console.log("[壁纸] 开始加载，API:", API_URL, "设备:", isDesktop ? "desktop" : "mobile");
 
 			// 第一层：自建 API（添加 mode: "cors" 防止跨域拦截）
 			fetch(API_URL, { signal: AbortSignal.timeout(4000), mode: "cors" })
 				.then(function (r) { return r.json(); })
 				.then(function (data) {
-					var innerData = data.data || data;
-					var url = innerData.cover_4k || innerData.cover || innerData.url || "";
-					console.log("[壁纸] 自建API成功:", url);
-					if (url) {
-						setBannerBg(isDesktop ? url : (innerData.cover_mobile || url));
+					// 严格校验：data 必须存在且有有效图片链接
+					if (!data || !data.data) {
+						console.warn("[壁纸] API 返回数据为空，使用兜底图");
+						setBannerBg(desktopFallback);
 						return;
 					}
-					throw new Error("no url in response");
+					var innerData = data.data;
+					// 支持多种字段名：cover_4k / cover / url
+					var url = innerData.cover_4k || innerData.cover || innerData.url || "";
+					if (!url || typeof url !== "string" || !url.startsWith("http")) {
+						console.warn("[壁纸] API 返回无效URL:", url, "使用兜底图");
+						setBannerBg(desktopFallback);
+						return;
+					}
+					console.log("[壁纸] 自建API成功:", url);
+					// 移动端优先使用 cover_mobile，否则复用桌面图
+					var finalUrl = isDesktop ? url : (innerData.cover_mobile || url);
+					setBannerBg(finalUrl);
 				})
-				.catch(function () {
-					// 第二层：第三方重定向接口（作为跨域失败的兜底）
-					console.warn("[壁纸] 自建API失败，尝试dujin.org...");
+				.catch(function (err) {
+					console.warn("[壁纸] 自建API失败:", err);
+					// 第二层：第三方重定向接口
 					return fetch(DUJIN_URL, { signal: AbortSignal.timeout(3000) })
-						.then(function (r) { return r.url || r.text(); })
-						.then(function (redirectUrl: string) {
-							var imgSrc = typeof redirectUrl === "string" && redirectUrl.startsWith("http")
-								? redirectUrl
-								: desktopFallback;
+						.then(function (r) { return r.text(); })
+						.then(function (text) {
+							// dujin.org 返回纯图片URL或JSON，尝试解析
+							var imgSrc = "";
+							if (text && text.startsWith("http")) {
+								imgSrc = text.trim();
+							} else {
+								try {
+									var parsed = JSON.parse(text);
+									imgSrc = parsed.url || parsed.image || "";
+								} catch {}
+							}
+							if (!imgSrc || !imgSrc.startsWith("http")) {
+								throw new Error("dujin returned empty");
+							}
 							console.log("[壁纸] dujin.org成功:", imgSrc);
-							setBannerBg(isDesktop ? imgSrc : imgSrc);
+							setBannerBg(imgSrc);
 						})
 						.catch(function () {
-							// 第三层：CSS渐变兜底
-							console.warn("[壁纸] 所有API失败，使用CSS渐变兜底");
+							// 第三层：绝对兜底静态图
+							console.warn("[壁纸] 所有API失败，使用绝对兜底图");
 							setBannerBg(desktopFallback);
 						});
 				});
