@@ -97,11 +97,12 @@ export function initLayout(): void {
 		requestAnimationFrame(initImageLoadFadeIn);
 	});
 
-	// 动态必应壁纸加载：客户端执行，确保 document 可用
+	// 动态必应壁纸加载：客户端执行，确保 document 可用（三层兜底策略）
 	function loadBingWallpaper() {
-		const FALLBACK_URL = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=3840&h=2160&rs=1&c=4";
-		const MOBILE_FALLBACK = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=1080&h=1920&rs=1&c=4";
 		const API_URL = "https://api.quanxin365.cn/v2/bing";
+		const DUJIN_URL = "https://api.dujin.org/bing/1920.php";
+		const FALLBACK_URL = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=3840&h=2160&rs=1&c=4";
+		const MOBILE_FALLBACK_URL = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=1080&h=1920&rs=1&c=4";
 
 		function setBannerBg(url: string) {
 			const container = document.getElementById("banner-images-container");
@@ -114,21 +115,41 @@ export function initLayout(): void {
 
 		function applyWallpaper() {
 			const isDesktop = window.innerWidth >= 1024;
-			const fallback = isDesktop ? FALLBACK_URL : MOBILE_FALLBACK;
+			const desktopFallback = FALLBACK_URL;
+			const mobileFallback = MOBILE_FALLBACK_URL;
 			console.log("[壁纸] 开始加载，API:", API_URL, "设备:", isDesktop ? "desktop" : "mobile");
+
+			// 第一层：自建 API
 			fetch(API_URL, { signal: AbortSignal.timeout(4000) })
 				.then(function (r) { return r.json(); })
 				.then(function (data) {
-					console.log("[壁纸] API 响应:", JSON.stringify(data).substring(0, 200));
-					// API 返回格式：{code:200, data:{cover:"...", cover_4k:"..."}}
 					var innerData = data.data || data;
-					var url = innerData.cover_4k || innerData.cover || fallback;
-					console.log("[壁纸] 加载成功:", url);
-					setBannerBg(url);
+					var url = innerData.cover_4k || innerData.cover || innerData.url || "";
+					console.log("[壁纸] 自建API成功:", url);
+					if (url) {
+						setBannerBg(isDesktop ? url : (innerData.cover_mobile || url));
+						return;
+					}
+					throw new Error("no url in response");
 				})
-				.catch(function (err) {
-					console.warn("[壁纸] 加载失败，回退兜底图:", err);
-					setBannerBg(fallback);
+				.catch(function () {
+					// 第二层：第三方重定向接口
+					console.warn("[壁纸] 自建API失败，尝试dujin.org...");
+					return fetch(DUJIN_URL, { signal: AbortSignal.timeout(3000) })
+						.then(function (r) { return r.url || r.text(); })
+						.then(function (redirectUrl: string) {
+							// dujin.org 返回的是重定向URL或纯图片链接
+							var imgSrc = typeof redirectUrl === "string" && redirectUrl.startsWith("http")
+								? redirectUrl
+								: desktopFallback;
+							console.log("[壁纸] dujin.org成功:", imgSrc);
+							setBannerBg(isDesktop ? imgSrc : imgSrc);
+						})
+						.catch(function () {
+							// 第三层：静态兜底图
+							console.warn("[壁纸] 所有API失败，使用静态兜底图");
+							setBannerBg(isDesktop ? desktopFallback : mobileFallback);
+						});
 				});
 		}
 

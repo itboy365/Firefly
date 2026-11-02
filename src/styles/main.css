@@ -689,16 +689,22 @@ html {
   --hue: 185 !important;
 }
 
-/* 必应壁纸遮罩层：防止亮图遮盖文字 */
+/* 必应壁纸遮罩层：防止亮图遮盖文字，深色渐变透底 */
 .banner-bg::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(0, 0, 0, 0.3);
   pointer-events: none;
 }
 [data-theme="dark"] .banner-bg::after {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* 背景容器：纯 CSS 深灰蓝渐变兜底（防止图片加载失败时显示死灰色） */
+#banner-images-container,
+.banner-bg {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%) !important;
 }
 
 /* ===== 暗黑模式毛玻璃卡片 ===== */
