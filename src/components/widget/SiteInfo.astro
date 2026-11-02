@@ -1,6 +1,5 @@
 ---
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { Icon } from "astro-icon/components";
 import ci from "ci-info";
 import WidgetLayout from "@/components/common/WidgetLayout.astro";
@@ -9,7 +8,6 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { WidgetComponentConfig } from "@/types/config";
 import { detectBuildPlatform } from "@/utils/build-platform";
-import { formatDateI18nWithTime } from "@/utils/date-utils";
 
 interface Props {
 	class?: string;
@@ -32,29 +30,15 @@ try {
 	blogVersion = pkg.version || "unknown";
 } catch {}
 
-// Astro 版本（从已安装的 astro 包读取）
-let astroVersion = "unknown";
-try {
-	const require = createRequire(import.meta.url);
-	const astroPkg = require("astro/package.json");
-	astroVersion = astroPkg.version || "unknown";
-} catch {}
+// 站点域名（去掉协议前缀）
+const siteDomain = siteConfig.site_url
+	? siteConfig.site_url.replace(/^https?:\/\//, "").replace(/\/$/, "")
+	: "unknown";
 
-// Node 版本
-const nodeVersion = process.version;
+// 文章许可
+const licenseName = licenseConfig.enable ? licenseConfig.name : "None";
 
-// pnpm 版本（从 npm_config_user_agent 解析）
-let pnpmVersion = "unknown";
-const userAgent = process.env.npm_config_user_agent || "";
-const pnpmMatch = userAgent.match(/pnpm\/([\d.]+)/);
-if (pnpmMatch) {
-	pnpmVersion = `v${pnpmMatch[1]}`;
-}
-
-// 构建时间
-const buildTime = formatDateI18nWithTime(new Date());
-
-// 构建平台检测（使用 ci-info 自动识别 CI 环境）
+// 构建平台检测
 const unknownBuildPlatform =
 	widgetConfig?.specificConfig?.siteInfo?.unknownBuildPlatform || "Unknown CI";
 const buildPlatform = detectBuildPlatform({
@@ -64,31 +48,6 @@ const buildPlatform = detectBuildPlatform({
 	isDev: import.meta.env.DEV,
 	unknownBuildPlatform,
 });
-
-// 系统信息（平台 + 架构）
-const platformMap: Record<string, string> = {
-	win32: "Windows",
-	darwin: "macOS",
-	linux: "Linux",
-	freebsd: "FreeBSD",
-};
-const archMap: Record<string, string> = {
-	x64: "x86_64",
-	arm64: "ARM64",
-	arm: "ARM",
-	ia32: "x86",
-};
-const osName = platformMap[process.platform] || process.platform;
-const archName = archMap[process.arch] || process.arch;
-const systemInfo = `${osName} / ${archName}`;
-
-// 站点域名（去掉协议前缀）
-const siteDomain = siteConfig.site_url
-	? siteConfig.site_url.replace(/^https?:\/\//, "").replace(/\/$/, "")
-	: "unknown";
-
-// 文章许可
-const licenseName = licenseConfig.enable ? licenseConfig.name : "None";
 
 // ---- 组装展示数据 ----
 // 始终显示的项目（列表）
@@ -123,12 +82,6 @@ const detailItems: {
 		icon: "material-symbols:language",
 		label: i18n(I18nKey.siteInfoDomain),
 		value: siteDomain,
-		fullWidth: true,
-	},
-	{
-		icon: "fa7-brands:node-js",
-		label: "运行环境",
-		value: `Astro ${astroVersion} · Node ${nodeVersion} · pnpm ${pnpmVersion}`,
 		fullWidth: true,
 	},
 ];
