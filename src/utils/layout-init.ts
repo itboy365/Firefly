@@ -119,8 +119,8 @@ export function initLayout(): void {
 			const mobileFallback = MOBILE_FALLBACK_URL;
 			console.log("[壁纸] 开始加载，API:", API_URL, "设备:", isDesktop ? "desktop" : "mobile");
 
-			// 第一层：自建 API
-			fetch(API_URL, { signal: AbortSignal.timeout(4000) })
+			// 第一层：自建 API（添加 mode: "cors" 防止跨域拦截）
+			fetch(API_URL, { signal: AbortSignal.timeout(4000), mode: "cors" })
 				.then(function (r) { return r.json(); })
 				.then(function (data) {
 					var innerData = data.data || data;
@@ -133,12 +133,11 @@ export function initLayout(): void {
 					throw new Error("no url in response");
 				})
 				.catch(function () {
-					// 第二层：第三方重定向接口
+					// 第二层：第三方重定向接口（作为跨域失败的兜底）
 					console.warn("[壁纸] 自建API失败，尝试dujin.org...");
 					return fetch(DUJIN_URL, { signal: AbortSignal.timeout(3000) })
 						.then(function (r) { return r.url || r.text(); })
 						.then(function (redirectUrl: string) {
-							// dujin.org 返回的是重定向URL或纯图片链接
 							var imgSrc = typeof redirectUrl === "string" && redirectUrl.startsWith("http")
 								? redirectUrl
 								: desktopFallback;
@@ -146,9 +145,9 @@ export function initLayout(): void {
 							setBannerBg(isDesktop ? imgSrc : imgSrc);
 						})
 						.catch(function () {
-							// 第三层：静态兜底图
-							console.warn("[壁纸] 所有API失败，使用静态兜底图");
-							setBannerBg(isDesktop ? desktopFallback : mobileFallback);
+							// 第三层：CSS渐变兜底
+							console.warn("[壁纸] 所有API失败，使用CSS渐变兜底");
+							setBannerBg(desktopFallback);
 						});
 				});
 		}
