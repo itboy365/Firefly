@@ -587,3 +587,11 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
   import { initLayout } from "@/utils/layout-init";
   initLayout();
 </script>
+
+<script is:inline>
+  // 暴力强转主题色：Hue-Rotate 滤镜（内联样式优先级最高，无视 localStorage 动态注入）
+  (function () {
+    // 原绿 ~160，目标赛博青 185 → 偏移 +25deg；若感觉偏蓝可自行改成 +20
+    document.documentElement.style.filter = "hue-rotate(25deg)";
+  })();
+</script>
