@@ -117,7 +117,7 @@ export const booknavConfig: BooknavGroup[] = [
 				title: "Gemini",
 				url: "https://gemini.google.com",
 				desc: "Google Gemini",
-				icon: "mdi:google-circles-communed",
+				icon: "mdi:google",
 				weight: 2,
 			},
 		],
