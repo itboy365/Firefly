@@ -701,9 +701,17 @@ html {
   background: rgba(0, 0, 0, 0.35);
 }
 
-/* 背景容器：隐藏原版CSS渐变兜底，由JS动态设置必应壁纸 */
+/* 背景容器：保留自身渐变兜底（JS 用内联 !important 覆盖为必应壁纸，无网时显示深灰蓝） */
 #banner-images-container,
 .banner-bg {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%) !important;
+}
+
+/* 屏蔽容器内部的图片层，防止它们盖在 JS 设置的必应壁纸上面 */
+#banner-images-container .banner-image-slot,
+#banner-images-container .slide-item,
+#banner-images-container img,
+.banner-image {
   display: none !important;
 }
 
