@@ -96,4 +96,47 @@ export function initLayout(): void {
 	document.addEventListener("swup:contentReplaced", () => {
 		requestAnimationFrame(initImageLoadFadeIn);
 	});
+
+	// 动态必应壁纸加载：客户端执行，确保 document 可用
+	function loadBingWallpaper() {
+		const FALLBACK_URL = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=3840&h=2160&rs=1&c=4";
+		const MOBILE_FALLBACK = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=1080&h=1920&rs=1&c=4";
+		const API_URL = "https://api.quanxin365.cn/v2/bing";
+
+		function setBannerBg(url: string) {
+			const container = document.getElementById("banner-images-container");
+			if (!container || !url) return;
+			container.innerHTML = "";
+			container.style.backgroundImage = "url('" + url + "')";
+			container.style.backgroundSize = "cover";
+			container.style.backgroundPosition = "center";
+		}
+
+		function applyWallpaper() {
+			const isDesktop = window.innerWidth >= 1024;
+			const fallback = isDesktop ? FALLBACK_URL : MOBILE_FALLBACK;
+			fetch(API_URL, { signal: AbortSignal.timeout(4000) })
+				.then(function (r) { return r.json(); })
+				.then(function (data) {
+					var url = data.cover_4k || data.cover || fallback;
+					setBannerBg(url);
+				})
+				.catch(function () {
+					setBannerBg(fallback);
+				});
+		}
+
+		applyWallpaper();
+		window.addEventListener("resize", function () {
+			clearTimeout((window as any).__bingResizeTimer);
+			(window as any).__bingResizeTimer = setTimeout(applyWallpaper, 200);
+		});
+	}
+
+	// 页面加载完成后执行壁纸加载
+	if (document.readyState === "loading") {
+		document.addEventListener("DOMContentLoaded", loadBingWallpaper);
+	} else {
+		loadBingWallpaper();
+	}
 }
