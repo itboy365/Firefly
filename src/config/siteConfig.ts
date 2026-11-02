@@ -69,8 +69,8 @@ export const siteConfig: SiteConfig = {
 	themeColor: {
 		// 主题色的默认色相，范围从 0 到 360。例如：红色：0，青色：200，蓝绿色：250，粉色：345
 		hue: 185,
-		// 默认模式："light" 亮色，"dark" 暗色，"system" 跟随系统
-		defaultMode: "dark",
+		// 默认模式：固定亮色，关闭系统跟随和用户切换
+		defaultMode: "light",
 	},
 
 	// 页面整体宽度（单位：rem）

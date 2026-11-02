@@ -100,11 +100,8 @@ export function initLayout(): void {
 	// 动态必应壁纸加载：客户端执行，确保 document 可用（三层兜底策略）
 	function loadBingWallpaper() {
 		const API_URL = "https://api.quanxin365.cn/v2/bing";
-		const FALLBACK_URL = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=3840&h=2160&rs=1&c=4";
-		const MOBILE_FALLBACK_URL = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=1080&h=1920&rs=1&c=4";
-
-		// 移动端固定背景图（2026-11-02 必应日图：北极熊）
-		const MOBILE_FIXED_URL = "https://www.bing.com/th?id=OHR.HudsonBear_ZH-CN6630706907_1920x1080.jpg&rf=LaDigue_1920x1080.jpg&pid=hp";
+		// 绝对兜底必应图（当所有API失败或返回空时使用）
+		const ABSOLUTE_FALLBACK_URL = "https://www.bing.com/th?id=OHR.HudsonBear_ZH-CN6630706907_1920x1080.jpg&rf=LaDigue_1920x1080.jpg&pid=hp";
 
 		function setBannerBg(url: string) {
 			// 方案1：直接设目标容器（用 setProperty + 'important' 压制 main.css 的同名 !important 规则）
@@ -130,49 +127,47 @@ export function initLayout(): void {
 				document.body.style.setProperty("background-position", "center", "important");
 				document.body.style.setProperty("background-attachment", "fixed", "important");
 			}
+			console.log("[壁纸] 应用背景图:", url);
 		}
 
 		function applyWallpaper() {
-			const isDesktop = window.innerWidth >= 1024;
-			console.log("[壁纸] 开始加载，设备:", isDesktop ? "desktop" : "mobile");
+			console.log("[壁纸] 开始加载，设备宽屏统一逻辑");
 
-			// 移动端：直接使用固定图片，彻底放弃动态fetch
-			if (!isDesktop) {
-				console.log("[壁纸] 移动端使用固定背景:", MOBILE_FIXED_URL);
-				setBannerBg(MOBILE_FIXED_URL);
-				return;
-			}
-
-			// 桌面端：继续使用三层兜底 fetch 逻辑
-			console.log("[壁纸] 桌面端请求API:", API_URL);
+			// 直接请求API，不区分桌面/移动端
 			fetch(API_URL, { signal: AbortSignal.timeout(4000), mode: "cors" })
 				.then(function (r) { return r.json(); })
 				.then(function (data) {
+					// 严格校验：data 必须存在且有有效图片链接
 					if (!data || !data.data) {
 						console.warn("[壁纸] API返回空，使用兜底图");
-						setBannerBg(FALLBACK_URL);
+						setBannerBg(ABSOLUTE_FALLBACK_URL);
 						return;
 					}
 					var innerData = data.data;
+					// 支持多种字段名：cover_4k / cover / url
 					var url = innerData.cover_4k || innerData.cover || innerData.url || "";
 					if (!url || typeof url !== "string" || !url.startsWith("http")) {
 						console.warn("[壁纸] API返回无效URL，使用兜底图");
-						setBannerBg(FALLBACK_URL);
+						setBannerBg(ABSOLUTE_FALLBACK_URL);
 						return;
 					}
-					console.log("[壁纸] 桌面端成功:", url);
+					console.log("[壁纸] 成功:", url);
 					setBannerBg(url);
 				})
 				.catch(function (err) {
 					console.warn("[壁纸] API失败:", err);
-					setBannerBg(FALLBACK_URL);
+					// 兜底到固定必应图
+					setBannerBg(ABSOLUTE_FALLBACK_URL);
 				});
 		}
 
-		applyWallpaper();
+		// 关键修复：延迟100ms执行，确保原版框架异步渲染完成后我们的JS才接管
+		setTimeout(applyWallpaper, 100);
+
+		// 窗口resize时重新应用（仅用于响应式适配）
 		window.addEventListener("resize", function () {
 			clearTimeout((window as any).__bingResizeTimer);
-			(window as any).__bingResizeTimer = setTimeout(applyWallpaper, 200);
+			(window as any).__bingResizeTimer = setTimeout(applyWallpaper, 300);
 		});
 	}
 
