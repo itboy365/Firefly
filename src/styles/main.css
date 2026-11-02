@@ -683,3 +683,15 @@ html {
 .pagination-info {
   @apply text-sm text-(--text-secondary) text-center mb-2;
 }
+
+/* 必应壁纸遮罩层：防止亮图遮盖文字 */
+.banner-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+[data-theme="dark"] .banner-bg::after {
+  background: rgba(0, 0, 0, 0.5);
+}

@@ -586,3 +586,58 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
   import { initLayout } from "@/utils/layout-init";
   initLayout();
 </script>
+
+<script is:inline>
+(function() {
+  // 动态必应壁纸加载：优先使用自建 API，失败则回退到配置中的固定直链
+  const FALLBACK_URL = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=3840&h=2160&rs=1&c=4";
+  const MOBILE_FALLBACK = "https://www.bing.com/th?id=OHR.LofotenIslands_ZH-CN1196401717_UHD.jpg&rf=LaDigue_UHD.jpg&pid=hp&w=1080&h=1920&rs=1&c=4";
+
+  function setBannerBg(url) {
+    const container = document.getElementById("banner-images-container");
+    if (!container || !url) return;
+    // 清除 Astro 静态图片（template + img），改用 CSS 背景
+    container.innerHTML = "";
+    container.style.backgroundImage = "url('" + url + "')";
+    container.style.backgroundSize = "cover";
+    container.style.backgroundPosition = "center";
+  }
+
+  // 尝试自建必应 API，兼容移动端
+  fetch("https://api.quanxin365.cn/v2/bing", { signal: AbortSignal.timeout(4000) })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var url = data.cover_4k || data.cover || FALLBACK_URL;
+      var mUrl = data.cover_mobile || data.cover || MOBILE_FALLBACK;
+      if (window.innerWidth >= 1024) {
+        setBannerBg(url);
+      } else {
+        setBannerBg(mUrl);
+      }
+    })
+    .catch(function() {
+      // 网络故障或 API 不可用：保持 Astro 静态兜底图
+      if (window.innerWidth >= 1024) setBannerBg(FALLBACK_URL);
+      else setBannerBg(MOBILE_FALLBACK);
+    });
+
+  // 窗口尺寸变化时重新加载对应分辨率的壁纸
+  var resizeTimer;
+  window.addEventListener("resize", function() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function() {
+      var w = window.innerWidth;
+      fetch("https://api.quanxin365.cn/v2/bing", { signal: AbortSignal.timeout(3000) })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var url = w >= 1024 ? (data.cover_4k || data.cover || FALLBACK_URL)
+                         : (data.cover_mobile || data.cover || MOBILE_FALLBACK);
+          setBannerBg(url);
+        })
+        .catch(function() {
+          setBannerBg(w >= 1024 ? FALLBACK_URL : MOBILE_FALLBACK);
+        });
+    }, 200);
+  });
+})();
+</script>

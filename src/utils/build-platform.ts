@@ -52,11 +52,11 @@ export function detectBuildPlatform({
 	}
 	//补充EdgeOne Pages 和 ESA Pages 识别逻辑
 	if (hasNonEmptyEnv(env, "EDGEONE_PROJECT_ID")) {
-		return "EdgeOne Pages";
+		return "Serverless 架构";
 	}
 
 	if (envUrlHostEquals(env, "er_address", "build-script.esa.ialicdn.com")) {
-		return "ESA Pages";
+		return "Serverless 架构";
 	}
 
 	if (isCI) {
