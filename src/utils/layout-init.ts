@@ -115,13 +115,19 @@ export function initLayout(): void {
 		function applyWallpaper() {
 			const isDesktop = window.innerWidth >= 1024;
 			const fallback = isDesktop ? FALLBACK_URL : MOBILE_FALLBACK;
+			console.log("[壁纸] 开始加载，API:", API_URL, "设备:", isDesktop ? "desktop" : "mobile");
 			fetch(API_URL, { signal: AbortSignal.timeout(4000) })
 				.then(function (r) { return r.json(); })
 				.then(function (data) {
-					var url = data.cover_4k || data.cover || fallback;
+					console.log("[壁纸] API 响应:", JSON.stringify(data).substring(0, 200));
+					// API 返回格式：{code:200, data:{cover:"...", cover_4k:"..."}}
+					var innerData = data.data || data;
+					var url = innerData.cover_4k || innerData.cover || fallback;
+					console.log("[壁纸] 加载成功:", url);
 					setBannerBg(url);
 				})
-				.catch(function () {
+				.catch(function (err) {
+					console.warn("[壁纸] 加载失败，回退兜底图:", err);
 					setBannerBg(fallback);
 				});
 		}

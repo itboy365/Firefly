@@ -684,6 +684,11 @@ html {
   @apply text-sm text-(--text-secondary) text-center mb-2;
 }
 
+/* ===== 强制主题色为赛博青（Hue 185）===== */
+:root {
+  --hue: 185 !important;
+}
+
 /* 必应壁纸遮罩层：防止亮图遮盖文字 */
 .banner-bg::after {
   content: '';
