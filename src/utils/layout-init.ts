@@ -107,12 +107,29 @@ export function initLayout(): void {
 		const MOBILE_FIXED_URL = "https://www.bing.com/th?id=OHR.HudsonBear_ZH-CN6630706907_1920x1080.jpg&rf=LaDigue_1920x1080.jpg&pid=hp";
 
 		function setBannerBg(url: string) {
+			// 方案1：直接设目标容器（用 setProperty + 'important' 压制 main.css 的同名 !important 规则）
 			const container = document.getElementById("banner-images-container");
-			if (!container) return;
-			container.innerHTML = "";
-			container.style.backgroundImage = "url('" + url + "')";
-			container.style.backgroundSize = "cover";
-			container.style.backgroundPosition = "center";
+			if (container) {
+				container.innerHTML = "";
+				container.style.setProperty("background-image", "url('" + url + "')", "important");
+				container.style.setProperty("background-size", "cover", "important");
+				container.style.setProperty("background-position", "center", "important");
+				container.style.setProperty("background-repeat", "no-repeat", "important");
+				container.style.setProperty("background-attachment", "fixed", "important");
+			}
+			// 方案2：强制应用到最顶层 html/body，确保万无一失
+			if (document.documentElement) {
+				document.documentElement.style.setProperty("background-image", "url('" + url + "')", "important");
+				document.documentElement.style.setProperty("background-size", "cover", "important");
+				document.documentElement.style.setProperty("background-position", "center", "important");
+				document.documentElement.style.setProperty("background-attachment", "fixed", "important");
+			}
+			if (document.body) {
+				document.body.style.setProperty("background-image", "url('" + url + "')", "important");
+				document.body.style.setProperty("background-size", "cover", "important");
+				document.body.style.setProperty("background-position", "center", "important");
+				document.body.style.setProperty("background-attachment", "fixed", "important");
+			}
 		}
 
 		function applyWallpaper() {
