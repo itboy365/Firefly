@@ -126,35 +126,9 @@ const detailItems: {
 		fullWidth: true,
 	},
 	{
-		icon: "mdi:clover",
-		label: "DiY",
-		value: `v${blogVersion}`,
-	},
-	{
-		icon: "material-symbols:rocket-launch-outline",
-		label: i18n(I18nKey.siteInfoAstroVersion),
-		value: `v${astroVersion}`,
-	},
-	{
 		icon: "fa7-brands:node-js",
-		label: i18n(I18nKey.siteInfoNodeVersion),
-		value: nodeVersion,
-	},
-	{
-		icon: "simple-icons:pnpm",
-		label: i18n(I18nKey.siteInfoPnpmVersion),
-		value: pnpmVersion,
-	},
-	{
-		icon: "material-symbols:build-outline",
-		label: i18n(I18nKey.siteInfoBuildTime),
-		value: buildTime,
-		fullWidth: true,
-	},
-	{
-		icon: "material-symbols:computer-outline",
-		label: i18n(I18nKey.siteInfoSystem),
-		value: systemInfo,
+		label: "运行环境",
+		value: `Astro ${astroVersion} · Node ${nodeVersion} · pnpm ${pnpmVersion}`,
 		fullWidth: true,
 	},
 ];
